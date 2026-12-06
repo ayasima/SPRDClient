@@ -1,0 +1,46 @@
+name: build-sprdclient
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout SPRDClient (GUI)
+        uses: actions/checkout@v4
+        with:
+          path: SPRDClient
+
+      - name: Checkout SPRDClientCore (library)
+        uses: actions/checkout@v4
+        with:
+          repository: YC-nw/SPRDClientCore
+          path: SPRDClientCore
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Show layout
+        run: |
+          Get-ChildItem .
+          Get-ChildItem SPRDClientCore
+
+      - name: Build
+        run: dotnet build SPRDClient/SPRDClient.csproj -c Release -v minimal
+
+      - name: Collect output
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item -Recurse -Force SPRDClient/bin/Release/net8.0-windows/* out/
+          Get-ChildItem out | Select-Object Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SPRDClient-win-x64
+          path: out/
+          if-no-files-found: error
